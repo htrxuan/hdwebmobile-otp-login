@@ -12,7 +12,7 @@ HDWebmobile OTP Login adds a "Log in with a one-time code" option next to the no
 
 ## Why this plugin exists
 
-A competing "OTP Login for WooCommerce" plugin had a critical authentication bypass (CVE-2026-12492): its login handler never actually confirmed the OTP code had been verified before creating a session -- it trusted a client-submitted email or phone number alone, meaning anyone could log in as any user, including administrators, just by submitting their target's email address. This plugin closes that exact failure mode by construction:
+The critical risk in OTP login plugins is an authentication bypass: a login handler that never actually confirms the OTP code was verified before creating a session, trusting a client-submitted email or phone number alone -- meaning anyone could log in as any user, including administrators. This plugin closes that exact failure mode by construction:
 
 * A session is created from exactly one place in this plugin's code, reached only after `HDOTP_Repository::verify_and_consume()` has already returned true -- there is no second path, flag, or shortcut that can produce a login.
 * The verification check compares a securely-hashed digest of the submitted code against the stored digest using `hash_equals()` (constant-time, so response timing can't leak how many digits were correct) -- never a plaintext comparison, and never trusting the submitted email by itself.

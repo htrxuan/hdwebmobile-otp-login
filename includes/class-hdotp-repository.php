@@ -7,12 +7,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Storage and verification for one-time login codes. This is the exact surface
- * CVE-2026-12492 broke in a competing plugin: its login handler trusted a
- * client-submitted email/phone identifier and created a session without ever
- * checking that the OTP code itself had been answered correctly -- a missing
- * authentication step (CWE-287), not a weak one. Every method here is written
- * so that outcome is structurally impossible:
+ * Storage and verification for one-time login codes. The risk here: a login handler that
+ * trusts a client-submitted email/phone identifier and creates a session without ever
+ * checking that the OTP code itself was answered correctly -- a missing authentication step
+ * (CWE-287), not a weak one. Every method here is written so that outcome is structurally
+ * impossible:
  *
  * - The raw 6-digit code is never stored anywhere, only an HMAC-SHA256 digest
  *   of it (keyed with wp_salt('auth'), the same secret WordPress itself signs
