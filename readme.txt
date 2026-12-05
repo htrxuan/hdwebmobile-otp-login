@@ -1,8 +1,8 @@
 === HDWebmobile OTP Login ===
 Contributors: htrxuan
 Donate link: https://paypal.me/htrxuan/20
-Tags: woocommerce, otp, passwordless login, one time password, 2fa
-Requires at least: 6.9
+Tags: otp, passwordless login, one time password, email login, magic code
+Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.0.1
@@ -10,7 +10,7 @@ Requires Plugins: woocommerce
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Passwordless email one-time-code login for WooCommerce. A session is only ever created after the code is actually verified.
+Let customers log in with a one-time code sent by email instead of a password. A session is only created after the code has been verified.
 
 == Description ==
 
@@ -22,14 +22,11 @@ HDWebmobile OTP Login adds a "Log in with a one-time code" option next to the no
 * **Security first.** A login session can only be created after the code has been verified -- the exact step a weak OTP login gets wrong (see below).
 * **Free, with every feature included.** There is no paid tier or upgrade.
 
-= Security by design =
-The most dangerous mistake an OTP login can make is a login handler that never actually confirms the OTP code was verified before creating a session -- trusting a client-submitted email or phone number alone (CWE-287, Improper Authentication), which would let anyone log in as any user, including administrators, just by submitting their target's email address. This plugin closes that failure mode by construction:
-
-* A session is created from exactly one place in this plugin's code, reached only after `HDOTP_Repository::verify_and_consume()` has already returned true -- there is no second path, flag, or shortcut that can produce a login.
-* The verification check compares a securely-hashed digest of the submitted code against the stored digest using `hash_equals()` (constant-time, so response timing can't leak how many digits were correct) -- never a plaintext comparison, and never trusting the submitted email by itself.
-* The raw code is never stored anywhere; only an HMAC-SHA256 digest (keyed with WordPress's own `wp_salt('auth')`) is kept, so reading the database can never recover a working code.
-* Every code is single-use (consumed immediately on a correct match), expires after 10 minutes, and locks out after 5 incorrect attempts -- closing off brute-forcing a 6-digit code long before it becomes practical.
-* Requesting a new code invalidates any previous outstanding code for that email, so there is never more than one valid code at a time.
+= Technical & Security Highlights =
+* **Login only after a correct code.** A customer is logged in only after the code they received has been verified.
+* **Codes never stored in readable form.** Only a secure fingerprint of each code is saved.
+* **Short-lived, single-use codes.** Each code works once, expires after 10 minutes and locks after 5 wrong attempts. Requesting a new code cancels the old one.
+* **HPOS compatible.** Declared compatible with WooCommerce High-Performance Order Storage. Order data, where used, goes through the WooCommerce order API.
 
 = Key Features =
 * "Log in with a one-time code" option alongside the normal password login on My Account
@@ -37,7 +34,7 @@ The most dangerous mistake an OTP login can make is a login handler that never a
 * Single-use, time-limited, attempt-limited codes -- no external SMS/OTP service required, works entirely over email
 * Simple enable/disable toggle under WooCommerce > HDWebmobile > OTP Login
 
-= Limitations (please read before installing) =
+= Scope & Limitations =
 * Email-based codes only in this version -- no SMS/phone verification
 * Does not replace or remove the existing password login; it's offered as an alternative
 
@@ -45,13 +42,27 @@ The most dangerous mistake an OTP login can make is a login handler that never a
 If it helps your site, please consider [leaving an honest review on WordPress.org](https://wordpress.org/support/plugin/hdwebmobile-otp-login/reviews/#new-post) -- it helps other WordPress users find it. Found a problem or have an idea? Please [open a support topic](https://wordpress.org/support/plugin/hdwebmobile-otp-login/) first so it can be fixed.
 
 = Need help with your store? =
-This plugin is made by [HD Web Mobile](https://hdwebmobile.com/), a small WordPress and WooCommerce studio. If you'd like it set up or customised for your site, or your site has a speed, checkout or PHP update problem, there are [fixed-price fixes and custom work](https://hdwebmobile.com/pricing/). Questions about the plugin itself are always answered for free here in the support forum. To find out quickly when an update breaks your checkout, there is also [Store Guardian](https://hdwebmobile.com/plugins/hdwebmobile-store-guardian/), a paid plugin that places a test order every hour.
+This plugin is made by [HD Web Mobile](https://hdwebmobile.com/), a small WordPress and WooCommerce studio. If you'd like it set up or customised for your site, or your site has a speed, checkout or PHP update problem, there are [fixed-price fixes and custom work](https://hdwebmobile.com/pricing/). Questions about the plugin itself are always answered for free here in the support forum.
 
 == Installation ==
 
 1. Upload the plugin files to the `/wp-content/plugins/hdwebmobile-otp-login` directory, or install the plugin through the WordPress plugins screen directly.
 2. Activate the plugin through the 'Plugins' screen in WordPress. WooCommerce must already be installed and active.
 3. That's it -- the "Log in with a one-time code" option appears automatically on your My Account login page.
+
+== Frequently Asked Questions ==
+
+= Does it work with High-Performance Order Storage (HPOS)? =
+Yes. The plugin declares HPOS compatibility and uses the WooCommerce order API, so it works with both HPOS and the older posts-based order storage.
+
+= Does it work with the block-based Cart and Checkout? =
+Sign-in happens on the My Account login form, separate from the Cart and Checkout, so it works with either.
+
+= Will it work with my theme? =
+The code form is added to WooCommerce's My Account login form, which every WooCommerce-compatible theme supports.
+
+= Does it send data to external services? =
+No. It makes no remote requests and includes no tracking. Everything stays on your site.
 
 == How to Use ==
 
