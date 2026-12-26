@@ -106,7 +106,7 @@ class HDOTP_Repository
         );
 
         $code = self::generate_code();
-        $now  = current_time('mysql');
+        $now  = gmdate('Y-m-d H:i:s'); // UTC, to match the comparisons in this class.
 
         $wpdb->insert(
             $table,
@@ -115,7 +115,7 @@ class HDOTP_Repository
                 'code_hash'  => self::hash_code($email, $code),
                 'attempts'   => 0,
                 'consumed'   => 0,
-                'expires_at' => gmdate('Y-m-d H:i:s', strtotime($now . ' +' . self::EXPIRY_MINUTES . ' minutes')),
+                'expires_at' => gmdate('Y-m-d H:i:s', time() + self::EXPIRY_MINUTES * MINUTE_IN_SECONDS),
                 'created_at' => $now,
             ),
             array('%s', '%s', '%d', '%d', '%s', '%s')
@@ -145,34 +145,32 @@ class HDOTP_Repository
             return new \WP_Error('hdotp_no_code', __('No active code found. Please request a new one.', 'hdwebmobile-otp-login'));
         }
 
-        if (strtotime($row->expires_at) < time()) {
+        if (strtotime($row->expires_at . ' UTC') < time()) {
             return new \WP_Error('hdotp_expired', __('That code has expired. Please request a new one.', 'hdwebmobile-otp-login'));
         }
 
-        if ((int) $row->attempts >= self::MAX_ATTEMPTS) {
+        // Take one attempt before comparing, in a single statement, so parallel guesses cannot
+        // all read the same counter and slip past the limit.
+        $claimed = $wpdb->query($wpdb->prepare(
+            'UPDATE %i SET attempts = attempts + 1 WHERE id = %d AND consumed = 0 AND attempts < %d',
+            $table,
+            $row->id,
+            self::MAX_ATTEMPTS
+        ));
+        if (!$claimed) {
             return new \WP_Error('hdotp_too_many_attempts', __('Too many incorrect attempts. Please request a new code.', 'hdwebmobile-otp-login'));
         }
 
         $expected_hash = self::hash_code($email, $submitted_code);
-
         if (!hash_equals($row->code_hash, $expected_hash)) {
-            $wpdb->update(
-                $table,
-                array('attempts' => (int) $row->attempts + 1),
-                array('id' => $row->id),
-                array('%d'),
-                array('%d')
-            );
             return new \WP_Error('hdotp_incorrect', __('Incorrect code.', 'hdwebmobile-otp-login'));
         }
 
-        $wpdb->update(
-            $table,
-            array('consumed' => 1),
-            array('id' => $row->id),
-            array('%d'),
-            array('%d')
-        );
+        // Only one request can turn the code from unused to used.
+        $consumed = $wpdb->query($wpdb->prepare('UPDATE %i SET consumed = 1 WHERE id = %d AND consumed = 0', $table, $row->id));
+        if (!$consumed) {
+            return new \WP_Error('hdotp_no_code', __('No active code found. Please request a new one.', 'hdwebmobile-otp-login'));
+        }
 
         return true;
     }

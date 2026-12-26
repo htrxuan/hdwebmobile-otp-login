@@ -5,7 +5,7 @@ Tags: otp, passwordless login, one time password, email login, magic code
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 Requires Plugins: woocommerce
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -87,6 +87,9 @@ Under WooCommerce > HDWebmobile > OTP Login, uncheck "Enable OTP login" to hide 
 
 == Changelog ==
 
+= 1.0.5 =
+* Security: stronger limits on login code requests and attempts. Please update.
+
 = 1.0.4 =
 * New: an optional "Look up on WordPress.org" button on the WooCommerce > HDWebmobile page. When an administrator turns it on, newly released HDWebmobile plugins can be installed from that page. It is off by default; see External services in this readme.
 
@@ -102,3 +105,8 @@ Under WooCommerce > HDWebmobile > OTP Login, uncheck "Enable OTP login" to hide 
 
 = 1.0.0 =
 * Initial release: passwordless email OTP login and signup, hashed single-use time-limited attempt-limited codes, enable/disable setting.
+
+== Upgrade Notice ==
+
+= 1.0.5 =
+Security: stronger limits on login code requests and attempts. Please update.
