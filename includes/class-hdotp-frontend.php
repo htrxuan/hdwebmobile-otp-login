@@ -141,7 +141,17 @@ final class HDOTP_Frontend
             exit;
         }
 
-        $this->email_code($email, $result);
+        // Staff accounts get the same screen, so the form does not reveal who they are, but no code.
+        $user = get_user_by('email', $email);
+        if ($user && !self::can_use_code_login($user)) {
+            wp_mail(
+                $email,
+                __('Sign in with your password', 'hdwebmobile-otp-login'),
+                __('A one-time login code was requested for this address. Accounts that manage the site must sign in with their password. If this was not you, no action is needed.', 'hdwebmobile-otp-login')
+            );
+        } else {
+            $this->email_code($email, $result);
+        }
 
         wp_safe_redirect(add_query_arg(array('hdotp_step' => 'enter-code', 'hdotp_email' => rawurlencode($email)), $account_url) . '#hdotp');
         exit;
@@ -167,6 +177,10 @@ final class HDOTP_Frontend
                 wp_safe_redirect(add_query_arg('hdotp_step', 'request', $account_url) . '#hdotp');
                 exit;
             }
+        } elseif (!self::can_use_code_login($user)) {
+            wc_add_notice(__('This account must sign in with its password.', 'hdwebmobile-otp-login'), 'error');
+            wp_safe_redirect($account_url);
+            exit;
         } else {
             $user_id = $user->ID;
         }
@@ -174,6 +188,15 @@ final class HDOTP_Frontend
         wc_set_customer_auth_cookie($user_id);
         wp_safe_redirect($account_url);
         exit;
+    }
+
+    /** An emailed code is enough for a shopper, not for an account that can manage the site or shop. */
+    private static function can_use_code_login($user)
+    {
+        $staff = user_can($user, 'manage_options') || user_can($user, 'manage_woocommerce')
+            || user_can($user, 'edit_others_posts') || (is_multisite() && is_super_admin($user->ID));
+
+        return (bool) apply_filters('hdotp_allow_code_login', !$staff, $user);
     }
 
     private function email_code($email, $code)
